@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weirdos Studio</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#050505; /* efsane koyu */
+    color:white;
+}
+
+/* ÜST */
+.top-dark{
+    background:#000000;
+    padding:15px;
+    font-size:18px;
+    color:#1f7a3a;
+}
+
+.green-line{
+    height:4px;
+    background:#1f7a3a;
+}
+
+.title{
+    padding:15px;
+    font-size:28px;
+    font-weight:bold;
+}
+
+/* GALERİ */
+.gallery{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:10px;
+    padding:15px;
+}
+
+.card{
+    background:#0f0f0f;
+    padding:5px;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.card img{
+    width:100%;
+    height:90px;
+    object-fit:cover;
+    border-radius:5px;
+}
+
+.card p{
+    font-size:12px;
+    margin:5px 0 0;
+    text-align:center;
+}
+
+/* + BUTON */
+.addBtn{
+    position:fixed;
+    bottom:20px;
+    left:50%;
+    transform:translateX(-50%);
+    width:60px;
+    height:60px;
+    background:#1f7a3a;
+    border-radius:50%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:32px;
+    cursor:pointer;
+}
+
+/* POPUP */
+.popup{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.9);
+    display:none;
+    justify-content:center;
+    align-items:center;
+}
+
+.popup-content{
+    background:#111;
+    padding:20px;
+    border-radius:10px;
+    width:300px;
+}
+
+.popup input, .popup textarea{
+    width:100%;
+    margin-bottom:10px;
+    background:#222;
+    border:none;
+    padding:8px;
+    color:white;
+}
+
+.popup button{
+    width:48%;
+    padding:8px;
+    border:none;
+    cursor:pointer;
+}
+
+.upload{ background:#1f7a3a; color:white; }
+.back{ background:gray; color:white; }
+
+/* FOTO VIEW */
+.viewer{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:#000;
+    display:none;
+    overflow-y:auto;
+}
+
+.viewer-content{
+    padding:20px;
+    text-align:center;
+}
+
+.viewer img{
+    width:100%;
+    max-height:60vh;
+    object-fit:contain;
+}
+
+.viewer h2{
+    margin-top:15px;
+}
+
+.viewer p{
+    color:#ccc;
+}
+
+.viewer-buttons{
+    margin-top:20px;
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+.viewer-buttons button{
+    padding:10px 20px;
+    border:none;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.full{ background:#1f7a3a; color:white; }
+.delete{ background:red; color:white; }
+.close{ background:gray; color:white; }
+
+/* fullscreen çık butonu */
+.exitFull{
+    position:fixed;
+    top:10px;
+    right:15px;
+    background:#1f7a3a;
+    color:white;
+    padding:5px 10px;
+    font-size:12px;
+    display:none;
+    cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<!-- Yazılar yer değiştirdi -->
+<div class="top-dark">Teknoloji tasarım galerisi</div>
+<div class="green-line"></div>
+<div class="title">Weirdos Studio</div>
+
+<div class="gallery" id="gallery"></div>
+<div class="addBtn" onclick="openPopup()">+</div>
+
+<!-- POPUP -->
+<div class="popup" id="popup">
+<div class="popup-content">
+<input type="file" id="photo">
+<input type="text" id="titleInput" placeholder="Başlık">
+<textarea id="descInput" placeholder="Açıklama"></textarea>
+<button class="upload" onclick="addPhoto()">Yükle</button>
+<button class="back" onclick="closePopup()">Geri</button>
+</div>
+</div>
+
+<!-- VIEWER -->
+<div class="viewer" id="viewer">
+<div class="viewer-content">
+<img id="viewImg">
+<h2 id="viewTitle"></h2>
+<p id="viewDesc"></p>
+
+<div class="viewer-buttons">
+<button class="full" onclick="goFullScreen()">Tam Ekran</button>
+<button class="delete" onclick="deletePhoto()">Sil</button>
+<button class="close" onclick="closeViewer()">Geri</button>
+</div>
+</div>
+</div>
+
+<div class="exitFull" id="exitFull" onclick="exitFullScreen()">Çık</div>
+
+<script>
+let photos = JSON.parse(localStorage.getItem("photos")) || [];
+let currentIndex = null;
+
+function savePhotos(){
+    localStorage.setItem("photos", JSON.stringify(photos));
+}
+
+function renderGallery(){
+    const gallery = document.getElementById("gallery");
+    gallery.innerHTML="";
+    photos.forEach((p,i)=>{
+        const card=document.createElement("div");
+        card.className="card";
+        card.innerHTML=`<img src="${p.img}"><p>${p.title}</p>`;
+        card.onclick=()=>openViewer(i);
+        gallery.appendChild(card);
+    });
+}
+
+function addPhoto(){
+    const file=document.getElementById("photo").files[0];
+    const title=document.getElementById("titleInput").value;
+    const desc=document.getElementById("descInput").value;
+    if(!file || !title) return;
+
+    const reader=new FileReader();
+    reader.onload=function(e){
+        photos.push({img:e.target.result,title,desc});
+        savePhotos();
+        renderGallery();
+    }
+    reader.readAsDataURL(file);
+    closePopup();
+}
+
+function openPopup(){ document.getElementById("popup").style.display="flex"; }
+function closePopup(){ document.getElementById("popup").style.display="none"; }
+
+function openViewer(index){
+    currentIndex=index;
+    document.getElementById("viewImg").src=photos[index].img;
+    document.getElementById("viewTitle").innerText=photos[index].title;
+    document.getElementById("viewDesc").innerText=photos[index].desc;
+    document.getElementById("viewer").style.display="block";
+}
+
+function closeViewer(){
+    document.getElementById("viewer").style.display="none";
+}
+
+function deletePhoto(){
+    if(currentIndex!==null){
+        photos.splice(currentIndex,1);
+        savePhotos();
+        renderGallery();
+        closeViewer();
+    }
+}
+
+function goFullScreen(){
+    document.getElementById("viewImg").requestFullscreen();
+    document.getElementById("exitFull").style.display="block";
+}
+
+function exitFullScreen(){
+    document.exitFullscreen();
+    document.getElementById("exitFull").style.display="none";
+}
+
+document.addEventListener("fullscreenchange",()=>{
+    if(!document.fullscreenElement){
+        document.getElementById("exitFull").style.display="none";
+    }
+});
+
+renderGallery();
+</script>
+
+</body>
+  </html>
